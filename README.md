@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cover.png" alt="Cover: a balance scale with coloured spheres in front of an efficient frontier" width="100%" />
+  <img src="assets/cover.png" alt="Scatter plot of thousands of portfolios by risk and return with the best one marked" width="100%" />
 </p>
 
 # Portfolio Optimization
