@@ -3,47 +3,78 @@
 </p>
 
 # Portfolio Optimization
- 
-Example of portfolio optimization using daily data and the Sharpe ratio. 
 
-## Dataset
-The dataset can be built from any ticker present in Yahoo Finance, by simply calling the DataSource class.
-For instance, from the `src` folder:
+Given a list of tickers, this project builds every possible portfolio of a fixed size, finds the weights that best balance return and volatility, and ranks the results. It uses daily prices from Yahoo Finance.
+
+<p align="center">
+  <img src="imgs/es_stocks.png" alt="Return against volatility for every portfolio, coloured by correlation" width="700" />
+</p>
+
+Each point is a portfolio. The x-axis is the volatility, the y-axis is the return, and the colour is the correlation between its assets.
+
+## Getting started
+
+```bash
+git clone https://github.com/nicolezattarin/portfolio-optimization.git
+cd portfolio-optimization
+pip install numpy pandas scipy matplotlib seaborn yfinance
+cd src
+```
+
+### 1. Download the prices
+
+`DataSource` accepts any ticker available on Yahoo Finance:
+
 ```python
 from data_source import DataSource
-import pandas as pd
 
-tickers = ['NVDA', 'TSLA', 'SIRI', 'NIO']
+tickers = ['NVDA', 'TSLA', 'NIO', 'AAPL', 'AMZN', 'AMD', 'INTC', 'BAC']
 data = DataSource(tickers, '2018-01-01', '2024-01-01')
 data.get_data()
 ```
 
-Moreover, a list of tickers from different asset classes can be found in the tickers folder by simply using the following code:
-```python
-asset_classes = ['stocks',]
+The [`tickers`](tickers) folder has ready-made lists of stocks, ETFs, bonds, funds, futures, indices and currencies:
 
-all_tickers = pd.concat([pd.read_csv(f'tickers/{asset_class}.csv', sep=',') for asset_class in asset_classes])
-tickers = all_tickers['ticker'].values
+```python
+import pandas as pd
+
+asset_classes = ['stocks', 'ETF']
+lists = [pd.read_csv(f'../tickers/{name}.csv') for name in asset_classes]
+tickers = pd.concat(lists)['ticker'].values
 ```
 
-As an example, let us use a list of the following stocks:
+### 2. Compute the statistics
+
 ```python
-tickers = ['NVDA', 'TSLA', 'SIRI', 'NIO', 'RIVN', 'AAPL', 'PARA', 'LCID',
-       'AMZN', 'MARA', 'VALE', 'AMD', 'WBA', 'F', 'INTC', 'AIRC', 'LU',
-       'XPEV', 'CLSK', 'GOLD', 'PLTR', 'BAC', 'IREN', 'AAL', 'ITUB']
+data.get_stats()
+data.stats        # mean return, volatility and Sharpe ratio of each asset
+data.corr_matrix  # correlation between daily returns
 ```
 
-Weights are optimized to minimize the portfolio variance and maximize the return.
+> [!NOTE]
+> `get_stats` reads the `Adj Close` column. Recent versions of yfinance only return it when `auto_adjust=False` is passed to `yf.download`.
 
-## Optimization
-Given a fixed number of assets per portfolio, optimization is performed by the Portfolio class, which works in two steps:
-1. For all the possible combinations of assets, the Portfolio class calculates the optimal weights that minimize the portfolio variance while maximizing the return.
-2. The Portfolio class returns all portfolios, sorted by the different metrics, such as the Sharpe ratio, return, volatility and correlation.
+### 3. Optimize
 
-An example of possible output is the following:
+```python
+from optimizers import get_portfolio_base
 
-<img src="imgs/portfolios.png" width="900">
+portfolios = get_portfolio_base(data.stats, data.corr_matrix, n_assets=5, min_weight=0.1)
+```
 
-Which can be represented as follows, where the x-axis represents the volatility and the y-axis the return. Each point represents a portfolio, where the color represents the correlation between the assets in the portfolio.
+The function works in two steps:
 
-<img src="imgs/es_stocks.png" width="700">
+1. For every combination of `n_assets` assets, it finds the weights that maximize the mean return and minimize the volatility. Each asset gets at least `min_weight`.
+2. It returns all portfolios in one table, sorted by return, volatility and correlation. Use `sort_by` to change the order.
+
+<p align="center">
+  <img src="imgs/portfolios.png" alt="Table of portfolios with assets, weights, correlation, mean return and volatility" width="900" />
+</p>
+
+The number of combinations grows quickly: 25 assets in groups of 5 already give 53,130 portfolios.
+
+A complete example is in [`src/test.ipynb`](src/test.ipynb).
+
+## License
+
+Released under the [MIT License](LICENSE).
